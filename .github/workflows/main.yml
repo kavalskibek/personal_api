@@ -1,0 +1,36 @@
+name: Python API Tests
+
+on:
+  push:
+    branches: [ "main", "master" ] # Запускать, когда ты пушишь код
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest # Тесты полетят на Linux-сервере
+
+    steps:
+    - uses: actions/checkout@v4 # Копируем твой код на сервер
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run Tests with Pytest
+      run: |
+        pytest --alluredir=allure-results
+      continue-on-error: true # Чтобы билд не падал, если упал один тест
+
+    - name: Upload Allure Results
+      uses: actions/upload-artifact@v4
+      with:
+        name: allure-results
+        path: allure-results/
+        retention-days: 1
