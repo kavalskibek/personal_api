@@ -2,16 +2,17 @@ name: Python API Tests
 
 on:
   push:
-    branches: [ "main", "master" ] # Запускать, когда ты пушишь код
-  pull_request:
     branches: [ "main", "master" ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    runs-on: ubuntu-latest # Тесты полетят на Linux-сервере
+    runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4 # Копируем твой код на сервер
+    - uses: actions/checkout@v4
 
     - name: Set up Python 3.13
       uses: actions/setup-python@v5
@@ -23,14 +24,30 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run Tests with Pytest
+    - name: Run Tests
       run: |
         pytest --alluredir=allure-results
-      continue-on-error: true # Чтобы билд не падал, если упал один тест
+      continue-on-error: true
 
-    - name: Upload Allure Results
-      uses: actions/upload-artifact@v4
+    - name: Get Allure history
+      uses: actions/checkout@v4
+      if: always()
+      continue-on-error: true
       with:
-        name: allure-results
-        path: allure-results/
-        retention-days: 1
+        ref: gh-pages
+        path: gh-pages
+
+    - name: Allure Report Action
+      uses: simple-elf/allure-report-action@master
+      if: always()
+      with:
+        allure_results: allure-results
+        allure_history: allure-history
+        keep_reports: 20
+
+    - name: Deploy report to Github Pages
+      if: always()
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: allure-history
